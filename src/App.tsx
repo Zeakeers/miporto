@@ -2,6 +2,75 @@ import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import './index.css'
 
+// Eagerly glob and load all uploads
+const profileModules = import.meta.glob('/src/assets/uploads/profile/*.{png,jpg,jpeg,svg,webp}', { eager: true });
+const cvModules = import.meta.glob('/src/assets/uploads/cv/*.{pdf,doc,docx,txt}', { eager: true });
+const projectModules = import.meta.glob('/src/assets/uploads/projects/*.{png,jpg,jpeg,svg,webp}', { eager: true });
+const certModules = import.meta.glob('/src/assets/uploads/certificates/*.{png,jpg,jpeg,svg,webp}', { eager: true });
+
+// Extract profile image and CV url
+const profileImages = Object.values(profileModules).map((mod: any) => mod.default);
+const profileImg = profileImages[0] || '';
+
+const cvFiles = Object.values(cvModules).map((mod: any) => mod.default);
+const cvUrl = cvFiles[0] || '';
+
+// Parse projects list dynamically from filename convention: "Title_Tags_Date.png"
+const projects = Object.entries(projectModules).map(([path, mod]: [string, any]) => {
+  const filenameWithExt = path.split('/').pop() || '';
+  const filename = filenameWithExt.substring(0, filenameWithExt.lastIndexOf('.'));
+  
+  const parts = filename.split('_');
+  let title = filename;
+  let tags = 'Web Development';
+  let date = 'Recent';
+  
+  if (parts.length >= 1 && parts[0]) {
+    title = parts[0];
+  }
+  if (parts.length >= 2 && parts[1]) {
+    tags = parts[1].replace(/-/g, ' / ');
+  }
+  if (parts.length >= 3 && parts[2]) {
+    date = parts[2].replace(/-/g, '/');
+  }
+  
+  return {
+    src: mod.default,
+    title,
+    tags,
+    date
+  };
+});
+
+// Parse certificates list dynamically from filename convention: "Title_Year_Layout.png"
+const certificates = Object.entries(certModules).map(([path, mod]: [string, any]) => {
+  const filenameWithExt = path.split('/').pop() || '';
+  const filename = filenameWithExt.substring(0, filenameWithExt.lastIndexOf('.'));
+  
+  const parts = filename.split('_');
+  let title = filename;
+  let year = '2024';
+  let layout = 'landscape';
+  
+  if (parts.length >= 1 && parts[0]) {
+    title = parts[0];
+  }
+  if (parts.length >= 2 && parts[1]) {
+    year = parts[1];
+  }
+  if (parts.length >= 3 && parts[2]) {
+    layout = parts[2].toLowerCase() === 'portrait' ? 'portrait' : 'landscape';
+  }
+  
+  return {
+    src: mod.default,
+    title,
+    year,
+    layout
+  };
+});
+
 function App() {
   const [currentSlide, setCurrentSlide] = useState(0);
   const totalSlides = 6;
@@ -108,7 +177,7 @@ function App() {
           <div className="flex flex-col md:flex-row gap-12 lg:gap-16 items-center md:items-start">
             <div className="shrink-0 w-[200px] h-[200px] md:w-[350px] md:h-[350px] rounded-full overflow-hidden border border-black/10 bg-white p-4 shadow-[0_10px_30px_rgba(0,0,0,0.05)]">
               <div className="w-full h-full rounded-full overflow-hidden relative group">
-                <img src="/profile.png" alt="Profile" className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
+                <img src={profileImg || "/uploads/profile/profile.png"} alt="Profile" className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
               </div>
             </div>
             <div className="flex-1 pt-0 md:pt-8 w-full">
@@ -135,7 +204,7 @@ function App() {
                 </a>
 
                 {/* CV Button */}
-                <a href="/cv.pdf" download className="ml-auto px-6 py-2 border-2 border-black text-black text-xs md:text-sm font-extrabold tracking-[0.2em] uppercase hover:bg-black hover:text-white transition-all duration-300">
+                <a href={cvUrl || "/uploads/cv/cv.pdf"} download className="ml-auto px-6 py-2 border-2 border-black text-black text-xs md:text-sm font-extrabold tracking-[0.2em] uppercase hover:bg-black hover:text-white transition-all duration-300">
                   DOWNLOAD CV
                 </a>
               </div>
@@ -240,58 +309,21 @@ function App() {
 
         {/* Horizontal Scroll Container */}
         <div className="flex gap-4 md:gap-6 overflow-x-auto snap-x snap-mandatory flex-1 items-center [&::-webkit-scrollbar]:hidden" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
-
-          {/* Card 1 */}
-          <div className="shrink-0 w-[240px] md:w-[320px] snap-center flex flex-col gap-2">
-            <div className="w-full aspect-[3/4.2] bg-white overflow-hidden shadow-sm hover:shadow-xl transition-all duration-500 relative group cursor-pointer border border-black/10">
-              <img src="/project1.png" alt="Analytics Dashboard" className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 flex flex-col justify-end p-5 md:p-6">
-                <h3 className="text-white font-extrabold text-lg md:text-xl tracking-wider">Analytics Dashboard</h3>
-                <span className="text-white/80 text-[10px] md:text-xs tracking-widest mt-2 uppercase">React / D3.js</span>
+          {projects.map((proj, idx) => (
+            <div key={idx} className="shrink-0 w-[240px] md:w-[320px] snap-center flex flex-col gap-2">
+              <div className="w-full aspect-[3/4.2] bg-white overflow-hidden shadow-sm hover:shadow-xl transition-all duration-500 relative group cursor-pointer border border-black/10">
+                <img src={proj.src} alt={proj.title} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 flex flex-col justify-end p-5 md:p-6">
+                  <h3 className="text-white font-extrabold text-lg md:text-xl tracking-wider truncate">{proj.title}</h3>
+                  <span className="text-white/80 text-[10px] md:text-xs tracking-widest mt-2 uppercase truncate">{proj.tags}</span>
+                </div>
               </div>
+              <div className="text-right text-[9px] md:text-[10px] text-gray-400 tracking-widest font-bold pr-1 mt-1">{proj.date}</div>
             </div>
-            <div className="text-right text-[9px] md:text-[10px] text-gray-400 tracking-widest font-bold pr-1 mt-1">30/06/2023</div>
-          </div>
-
-          {/* Card 2 */}
-          <div className="shrink-0 w-[240px] md:w-[320px] snap-center flex flex-col gap-2">
-            <div className="w-full aspect-[3/4.2] bg-white overflow-hidden shadow-sm hover:shadow-xl transition-all duration-500 relative group cursor-pointer border border-black/10">
-              <img src="/project2.png" alt="TaskFlow SaaS" className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 flex flex-col justify-end p-5 md:p-6">
-                <h3 className="text-white font-extrabold text-lg md:text-xl tracking-wider">TaskFlow SaaS</h3>
-                <span className="text-white/80 text-[10px] md:text-xs tracking-widest mt-2 uppercase">Next.js / Framer</span>
-              </div>
-            </div>
-            <div className="text-right text-[9px] md:text-[10px] text-gray-400 tracking-widest font-bold pr-1 mt-1">27/09/2023</div>
-          </div>
-
-          {/* Card 3 */}
-          <div className="shrink-0 w-[240px] md:w-[320px] snap-center flex flex-col gap-2">
-            <div className="w-full aspect-[3/4.2] bg-gray-200 overflow-hidden shadow-sm hover:shadow-xl transition-all duration-500 relative group cursor-pointer border border-black/10 flex items-center justify-center">
-              <span className="text-gray-400 font-bold tracking-widest text-sm">PROJECT 3</span>
-              <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 flex flex-col justify-end p-5 md:p-6">
-                <h3 className="text-white font-extrabold text-lg md:text-xl tracking-wider">E-Commerce App</h3>
-                <span className="text-white/80 text-[10px] md:text-xs tracking-widest mt-2 uppercase">Vue / Tailwind</span>
-              </div>
-            </div>
-            <div className="text-right text-[9px] md:text-[10px] text-gray-400 tracking-widest font-bold pr-1 mt-1">15/01/2024</div>
-          </div>
-
-          {/* Card 4 */}
-          <div className="shrink-0 w-[240px] md:w-[320px] snap-center flex flex-col gap-2">
-            <div className="w-full aspect-[3/4.2] bg-gray-200 overflow-hidden shadow-sm hover:shadow-xl transition-all duration-500 relative group cursor-pointer border border-black/10 flex items-center justify-center">
-              <span className="text-gray-400 font-bold tracking-widest text-sm">PROJECT 4</span>
-              <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 flex flex-col justify-end p-5 md:p-6">
-                <h3 className="text-white font-extrabold text-lg md:text-xl tracking-wider">Mobile App UI</h3>
-                <span className="text-white/80 text-[10px] md:text-xs tracking-widest mt-2 uppercase">React Native</span>
-              </div>
-            </div>
-            <div className="text-right text-[9px] md:text-[10px] text-gray-400 tracking-widest font-bold pr-1 mt-1">17/03/2024</div>
-          </div>
+          ))}
 
           {/* Spacer for right edge */}
           <div className="shrink-0 w-4 md:w-8" />
-
         </div>
 
         {/* Footer Line */}
@@ -379,62 +411,33 @@ function App() {
         {/* Horizontal Masonry Grid Container */}
         <div className="flex-1 overflow-x-auto [&::-webkit-scrollbar]:hidden pb-4" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
           <div className="grid grid-rows-2 grid-flow-col gap-4 md:gap-6 h-full auto-cols-max">
-
-            {/* Certificate 1 (Portrait - Spans 2 rows) */}
-            <div className="row-span-2 h-full aspect-[3/4.2] relative group cursor-pointer border border-black/10 shadow-sm hover:shadow-xl transition-all duration-500 bg-white p-2 flex flex-col">
-              <div className="w-full flex-1 relative overflow-hidden bg-gray-100 group-hover:opacity-90 transition-opacity">
-                <img src="/cert1.png" alt="Award 1" className="absolute inset-0 w-full h-full object-cover" />
-              </div>
-              <div className="mt-3 px-1 flex justify-between items-center shrink-0">
-                <h3 className="font-extrabold text-sm uppercase text-black">Frontend Web Dev</h3>
-                <span className="text-[10px] text-gray-500 font-semibold tracking-wider">2023</span>
-              </div>
-            </div>
-
-            {/* Certificate 2 (Landscape - Spans 1 row) */}
-            <div className="row-span-1 h-full aspect-[4/3] relative group cursor-pointer border border-black/10 shadow-sm hover:shadow-xl transition-all duration-500 bg-white p-2 flex flex-col">
-              <div className="w-full flex-1 relative overflow-hidden bg-gray-100 flex items-center justify-center">
-                <span className="text-gray-400 font-bold tracking-widest text-xs text-center">LANDSCAPE</span>
-              </div>
-              <div className="mt-2 px-1 flex justify-between items-center shrink-0">
-                <h3 className="font-extrabold text-xs uppercase text-black">AWS Cloud</h3>
-                <span className="text-[9px] text-gray-500 font-semibold tracking-wider">2024</span>
-              </div>
-            </div>
-
-            {/* Certificate 3 (Landscape - Spans 1 row) */}
-            <div className="row-span-1 h-full aspect-[4/3] relative group cursor-pointer border border-black/10 shadow-sm hover:shadow-xl transition-all duration-500 bg-white p-2 flex flex-col">
-              <div className="w-full flex-1 relative overflow-hidden bg-gray-100 flex items-center justify-center">
-                <span className="text-gray-400 font-bold tracking-widest text-xs text-center">LANDSCAPE</span>
-              </div>
-              <div className="mt-2 px-1 flex justify-between items-center shrink-0">
-                <h3 className="font-extrabold text-xs uppercase text-black">React Native</h3>
-                <span className="text-[9px] text-gray-500 font-semibold tracking-wider">2024</span>
-              </div>
-            </div>
-
-            {/* Certificate 4 (Portrait - Spans 2 rows) */}
-            <div className="row-span-2 h-full aspect-[3/4.2] relative group cursor-pointer border border-black/10 shadow-sm hover:shadow-xl transition-all duration-500 bg-white p-2 flex flex-col">
-              <div className="w-full flex-1 relative overflow-hidden bg-gray-100 flex items-center justify-center">
-                <span className="text-gray-400 font-bold tracking-widest text-sm text-center">PORTRAIT</span>
-              </div>
-              <div className="mt-3 px-1 flex justify-between items-center shrink-0">
-                <h3 className="font-extrabold text-sm uppercase text-black">UI/UX Design</h3>
-                <span className="text-[10px] text-gray-500 font-semibold tracking-wider">2023</span>
-              </div>
-            </div>
-
-            {/* Certificate 5 (Landscape - Spans 1 row) */}
-            <div className="row-span-1 h-full aspect-[4/3] relative group cursor-pointer border border-black/10 shadow-sm hover:shadow-xl transition-all duration-500 bg-white p-2 flex flex-col">
-              <div className="w-full flex-1 relative overflow-hidden bg-gray-100 flex items-center justify-center">
-                <span className="text-gray-400 font-bold tracking-widest text-xs text-center">LANDSCAPE</span>
-              </div>
-              <div className="mt-2 px-1 flex justify-between items-center shrink-0">
-                <h3 className="font-extrabold text-xs uppercase text-black">Cybersecurity</h3>
-                <span className="text-[9px] text-gray-500 font-semibold tracking-wider">2024</span>
-              </div>
-            </div>
-
+            {certificates.map((cert, idx) => {
+              const isPortrait = cert.layout === 'portrait';
+              return (
+                <div
+                  key={idx}
+                  className={`${
+                    isPortrait ? 'row-span-2 aspect-[3/4.2]' : 'row-span-1 aspect-[4/3]'
+                  } h-full relative group cursor-pointer border border-black/10 shadow-sm hover:shadow-xl transition-all duration-500 bg-white p-2 flex flex-col`}
+                >
+                  <div className="w-full flex-1 relative overflow-hidden bg-gray-100 group-hover:opacity-90 transition-opacity flex items-center justify-center">
+                    <img
+                      src={cert.src}
+                      alt={cert.title}
+                      className="absolute inset-0 w-full h-full object-cover"
+                    />
+                  </div>
+                  <div className={`${isPortrait ? 'mt-3' : 'mt-2'} px-1 flex justify-between items-center shrink-0`}>
+                    <h3 className={`font-extrabold ${isPortrait ? 'text-sm' : 'text-xs'} uppercase text-black truncate max-w-[70%]`}>
+                      {cert.title}
+                    </h3>
+                    <span className={`${isPortrait ? 'text-[10px]' : 'text-[9px]'} text-gray-500 font-semibold tracking-wider`}>
+                      {cert.year}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
 
