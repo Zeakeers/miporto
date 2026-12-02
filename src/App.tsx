@@ -158,7 +158,7 @@ function App() {
   const slides = [
     // SLIDE 0: HERO
     (
-      <div className="w-full flex flex-col justify-center items-center relative px-5 sm:px-8">
+      <div className="w-full h-full flex flex-col justify-center items-center relative px-5 sm:px-8 pb-10 sm:pb-0">
         <div className="relative inline-block px-6 py-7 sm:px-12 sm:py-8 md:px-20 md:py-8 max-w-full">
           <div className="absolute inset-x-[10%] inset-y-[30%] bg-black/15 blur-[40px] z-0" />
           <div className="absolute inset-0 z-10 pointer-events-none">
@@ -183,6 +183,50 @@ function App() {
           <span className="text-center">PROJECTS / CERTIFICATES / AI &amp; IOT SYSTEMS</span>
           <span>2021 - 2026</span>
         </div>
+
+        {/* Scroll Down Indicator */}
+        <button
+          type="button"
+          onClick={() => setCurrentSlide(1)}
+          aria-label="Scroll down to open portfolio"
+          className="group absolute bottom-6 sm:bottom-8 md:bottom-10 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 cursor-pointer focus:outline-none"
+        >
+          <span className="text-[10px] sm:text-[11px] font-bold tracking-[0.26em] text-black/60 group-hover:text-black transition-colors uppercase">
+            SCROLL TO OPEN
+          </span>
+          <motion.div
+            animate={{ y: [0, 7, 0] }}
+            transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}
+            className="flex flex-col items-center -space-y-2 text-black/75 group-hover:text-black transition-colors"
+          >
+            <motion.svg
+              animate={{ opacity: [0.3, 1, 0.3] }}
+              transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut', delay: 0 }}
+              className="w-5 h-5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M6 9l6 6 6-6" />
+            </motion.svg>
+            <motion.svg
+              animate={{ opacity: [0.3, 1, 0.3] }}
+              transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut', delay: 0.25 }}
+              className="w-5 h-5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M6 9l6 6 6-6" />
+            </motion.svg>
+          </motion.div>
+        </button>
       </div>
     ),
 
